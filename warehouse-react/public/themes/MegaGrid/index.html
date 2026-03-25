@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MegaMart Warehouse</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Outfit', sans-serif; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(255, 107, 53, 0.4); } 50% { box-shadow: 0 0 40px rgba(255, 107, 53, 0.8); } }
+    .deal-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    @keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .slide-in { animation: slide-in 0.3s ease-out; }
+    @keyframes bounce-in { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.05); } 70% { transform: scale(0.9); } 100% { transform: scale(1); opacity: 1; } }
+    .bounce-in { animation: bounce-in 0.5s ease-out; }
+    .gradient-text { background: linear-gradient(135deg, #ff6b35 0%, #f7c531 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .category-card:hover { transform: translateY(-8px) scale(1.02); }
+    .product-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-slate-50 overflow-auto">
+  
+  
+  
+  <div id="app" class="min-h-full w-full flex flex-col"><!-- Top Banner -->
+   <div class="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 text-white py-2 px-4 text-center text-sm font-medium"><span id="offer-banner">🔥 MEGA SALE: Up to 80% OFF + Free Delivery on orders above ₹499! Use code: MEGA80 🔥</span>
+   </div><!-- Header -->
+   <header class="bg-slate-900 text-white sticky top-0 z-50 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+     <div class="flex items-center gap-4 flex-wrap"><!-- Logo -->
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showHome()">
+       <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-yellow-400 rounded-xl flex items-center justify-center font-bold text-xl">
+        M
+       </div>
+       <div>
+        <h1 id="store-name" class="text-xl font-bold leading-tight">MegaMart</h1>
+        <p id="store-tagline" class="text-xs text-slate-400 leading-tight">Everything You Need</p>
+       </div>
+      </div><!-- Search Bar -->
+      <div class="flex-1 min-w-[200px] max-w-2xl">
+       <div class="flex bg-white rounded-lg overflow-hidden">
+        <select id="search-category" class="bg-slate-100 text-slate-700 px-3 py-2 text-sm border-r border-slate-200 outline-none cursor-pointer"> 
+         <option value="all">All</option> 
+        </select> 
+        <input type="text" id="search-input" placeholder="Search products, brands and more..." class="flex-1 px-4 py-2 text-slate-800 outline-none min-w-0" onkeyup="handleSearch(event)"> 
+        <button onclick="performImageSearch()" class="bg-slate-100 px-3 hover:bg-slate-200 transition" title="Search by image">
+         <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+         </svg>
+        </button> 
+        <button onclick="performSearch()" class="bg-orange-500 px-5 hover:bg-orange-600 transition">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+         </svg>
+        </button>
+       </div>
+      </div><!-- Right Actions -->
+      <div class="flex items-center gap-4">
+       <button onclick="showAccount()" class="flex items-center gap-2 hover:text-orange-400 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg><span class="text-sm hidden sm:block">Account</span> 
+       </button> 
+       <button onclick="showWishlist()" class="flex items-center gap-2 hover:text-orange-400 transition relative">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg><span class="text-sm hidden sm:block">Wishlist</span> 
+       </button> 
+       <button onclick="showCart()" class="flex items-center gap-2 hover:text-orange-400 transition relative">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg><span class="text-sm hidden sm:block">Cart</span> <span id="cart-count" class="absolute -top-2 -right-2 bg-orange-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span> 
+       </button>
+      </div>
+     </div><!-- Categories Nav -->
+     <nav id="category-nav" class="flex gap-1 mt-3 overflow-x-auto hide-scrollbar pb-1"></nav>
+    </div>
+   </header><!-- Main Content -->
+   <main id="main-content" class="flex-1 max-w-7xl mx-auto w-full px-4 py-6"><!-- Home View -->
+    <div id="home-view"><!-- Hero Banner -->
+     <div class="relative rounded-2xl overflow-hidden mb-8 bg-gradient-to-r from-slate-900 via-purple-900 to-slate-900 deal-glow">
+      <div class="absolute inset-0 opacity-20">
+       <div class="absolute top-0 left-0 w-96 h-96 bg-orange-500 rounded-full filter blur-3xl"></div>
+       <div class="absolute bottom-0 right-0 w-96 h-96 bg-purple-500 rounded-full filter blur-3xl"></div>
+      </div>
+      <div class="relative p-8 md:p-12 text-white">
+       <div class="inline-block px-4 py-1 bg-orange-500 rounded-full text-sm font-bold mb-4">
+        🎉 LIMITED TIME
+       </div>
+       <h2 class="text-3xl md:text-5xl font-extrabold mb-4">Warehouse Mega Sale!</h2>
+       <p class="text-xl md:text-2xl text-slate-300 mb-6">Up to 80% OFF on 10 Lakh+ Products</p>
+       <div class="flex flex-wrap gap-4">
+        <button onclick="filterCategory('all')" class="px-8 py-3 bg-orange-500 hover:bg-orange-600 rounded-xl font-bold transition transform hover:scale-105">Shop Now →</button> 
+        <button onclick="showOffers()" class="px-8 py-3 bg-white/10 hover:bg-white/20 rounded-xl font-bold backdrop-blur transition">View Offers</button>
+       </div>
+      </div>
+     </div><!-- Flash Deals -->
+     <section class="mb-10">
+      <div class="flex items-center justify-between mb-4">
+       <h3 class="text-2xl font-bold text-slate-800">⚡ Flash Deals</h3>
+       <div class="flex items-center gap-2 text-orange-600 font-medium"><span>Ends in:</span> <span id="countdown" class="bg-slate-900 text-white px-3 py-1 rounded-lg font-mono">02:34:56</span>
+       </div>
+      </div>
+      <div id="flash-deals" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+     </section><!-- Categories Grid - Now Dynamic -->
+     <section class="mb-10">
+      <h3 class="text-2xl font-bold text-slate-800 mb-4">🛍️ Shop by Category</h3>
+      <div class="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-10 gap-3" id="categories-grid"></div>
+     </section><!-- Brand Deals - Now Dynamic -->
+     <section class="mb-10">
+      <h3 class="text-2xl font-bold text-slate-800 mb-4">🏷️ Top Brands</h3>
+      <div class="grid grid-cols-3 md:grid-cols-6 gap-4" id="brands-grid"></div>
+     </section><!-- Category Sections -->
+     <div id="category-sections"></div>
+    </div><!-- Search Results View -->
+    <div id="search-view" class="hidden">
+     <div class="flex items-center justify-between mb-6">
+      <h3 id="search-title" class="text-xl font-bold text-slate-800"></h3>
+      <select id="sort-select" onchange="sortProducts()" class="px-4 py-2 border rounded-lg bg-white"> 
+       <option value="relevance">Relevance</option> 
+       <option value="price-low">Price: Low to High</option> 
+       <option value="price-high">Price: High to Low</option> 
+       <option value="rating">Customer Rating</option> 
+       <option value="discount">Discount</option> 
+      </select>
+     </div>
+     <div id="search-results" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+    </div><!-- Cart View -->
+    <div id="cart-view" class="hidden">
+     <h3 class="text-2xl font-bold text-slate-800 mb-6">🛒 Your Cart</h3>
+     <div class="grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-4" id="cart-items"></div>
+      <div class="bg-white rounded-2xl p-6 shadow-lg h-fit sticky top-32">
+       <h4 class="text-lg font-bold mb-4">Order Summary</h4>
+       <div class="space-y-3 text-sm">
+        <div class="flex justify-between">
+         <span class="text-slate-600">Subtotal</span><span id="cart-subtotal">₹0</span>
+        </div>
+        <div class="flex justify-between">
+         <span class="text-slate-600">Discount</span><span id="cart-discount" class="text-green-600">-₹0</span>
+        </div>
+        <div class="flex justify-between">
+         <span class="text-slate-600">Delivery</span><span id="cart-delivery">₹0</span>
+        </div>
+        <hr>
+        <div class="flex justify-between text-lg font-bold">
+         <span>Total</span><span id="cart-total">₹0</span>
+        </div>
+       </div>
+       <button onclick="showCheckout()" id="checkout-btn" class="w-full mt-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition disabled:opacity-50 disabled:cursor-not-allowed">Proceed to Checkout</button>
+       <p class="text-xs text-slate-500 mt-3 text-center">🔒 Secure checkout powered by MegaMart</p>
+      </div>
+     </div>
+    </div><!-- Checkout View -->
+    <div id="checkout-view" class="hidden">
+     <div class="bg-yellow-100 border border-yellow-400 rounded-xl p-4 mb-6 flex items-center gap-3">
+      <span class="text-2xl">⚠️</span>
+      <div>
+       <p class="font-bold text-yellow-800">Demo Checkout</p>
+       <p class="text-sm text-yellow-700">This is a sample checkout. No real payments will be processed.</p>
+      </div>
+     </div>
+     <h3 class="text-2xl font-bold text-slate-800 mb-6">📦 Checkout</h3>
+     <div class="grid lg:grid-cols-2 gap-8">
+      <div class="space-y-6"><!-- Address -->
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h4 class="font-bold text-lg mb-4 flex items-center gap-2">📍 Delivery Address</h4>
+        <div class="grid md:grid-cols-2 gap-4">
+         <input type="text" placeholder="Full Name" class="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"> 
+         <input type="tel" placeholder="Phone Number" class="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"> 
+         <input type="text" placeholder="Pincode" class="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"> 
+         <input type="text" placeholder="City" class="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"> 
+         <textarea placeholder="Full Address (House No, Street, Area)" rows="3" class="md:col-span-2 w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"></textarea>
+        </div>
+       </div><!-- Payment -->
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h4 class="font-bold text-lg mb-4 flex items-center gap-2">💳 Payment Method</h4>
+        <div class="space-y-3">
+         <label class="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:border-orange-500 transition"> 
+          <input type="radio" name="payment" value="upi" checked class="w-5 h-5 text-orange-500"> 
+          <span class="font-medium">UPI / Google Pay / PhonePe</span> 
+         </label> 
+         <label class="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:border-orange-500 transition"> 
+          <input type="radio" name="payment" value="card" class="w-5 h-5 text-orange-500"> 
+          <span class="font-medium">Credit / Debit Card</span> 
+         </label> 
+         <label class="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:border-orange-500 transition"> 
+          <input type="radio" name="payment" value="netbanking" class="w-5 h-5 text-orange-500"> 
+          <span class="font-medium">Net Banking</span> 
+         </label> 
+         <label class="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:border-orange-500 transition"> 
+          <input type="radio" name="payment" value="cod" class="w-5 h-5 text-orange-500"> 
+          <span class="font-medium">Cash on Delivery</span> 
+         </label>
+        </div>
+       </div>
+      </div><!-- Order Summary -->
+      <div class="bg-white rounded-2xl p-6 shadow-lg h-fit">
+       <h4 class="font-bold text-lg mb-4">Order Summary</h4>
+       <div id="checkout-items" class="space-y-3 max-h-64 overflow-auto mb-4"></div>
+       <hr class="my-4">
+       <div class="space-y-2 text-sm">
+        <div class="flex justify-between">
+         <span>Subtotal</span><span id="checkout-subtotal">₹0</span>
+        </div>
+        <div class="flex justify-between text-green-600">
+         <span>Discount</span><span id="checkout-discount">-₹0</span>
+        </div>
+        <div class="flex justify-between">
+         <span>Delivery</span><span id="checkout-delivery">₹0</span>
+        </div>
+        <hr>
+        <div class="flex justify-between text-xl font-bold">
+         <span>Total</span><span id="checkout-total">₹0</span>
+        </div>
+       </div>
+       <button onclick="placeOrder()" class="w-full mt-6 py-4 bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600 text-white rounded-xl font-bold text-lg transition transform hover:scale-[1.02]">Place Order (Demo)</button>
+      </div>
+     </div>
+    </div><!-- Account View -->
+    <div id="account-view" class="hidden">
+     <h3 class="text-2xl font-bold text-slate-800 mb-6">👤 My Account</h3>
+     <div class="grid md:grid-cols-3 gap-6">
+      <div class="bg-white rounded-2xl p-6 shadow-lg text-center">
+       <div class="w-24 h-24 bg-gradient-to-br from-orange-500 to-pink-500 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl text-white font-bold">
+        G
+       </div>
+       <h4 class="font-bold text-lg">Guest User</h4>
+       <p class="text-slate-500 text-sm">guest@megamart.com</p>
+       <button class="mt-4 px-6 py-2 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-600 transition">Edit Profile</button>
+      </div>
+      <div class="md:col-span-2 space-y-4">
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h4 class="font-bold mb-2">📦 My Orders</h4>
+        <p class="text-slate-500">No orders yet</p>
+       </div>
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h4 class="font-bold mb-2">📍 Saved Addresses</h4>
+        <p class="text-slate-500">No addresses saved</p>
+       </div>
+       <div class="bg-white rounded-2xl p-6 shadow-lg">
+        <h4 class="font-bold mb-2">💳 Payment Methods</h4>
+        <p class="text-slate-500">No payment methods saved</p>
+       </div>
+      </div>
+     </div>
+    </div><!-- Wishlist View -->
+    <div id="wishlist-view" class="hidden">
+     <h3 class="text-2xl font-bold text-slate-800 mb-6">❤️ My Wishlist</h3>
+     <div id="wishlist-items" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+     <div id="wishlist-empty" class="text-center py-16">
+      <div class="text-6xl mb-4">💔</div>
+      <p class="text-slate-500">Your wishlist is empty</p>
+      <button onclick="showHome()" class="mt-4 px-6 py-2 bg-orange-500 text-white rounded-xl font-medium hover:bg-orange-600 transition">Start Shopping</button>
+     </div>
+    </div><!-- Product Detail View -->
+    <div id="product-view" class="hidden">
+     <div class="grid md:grid-cols-2 gap-8" id="product-detail"></div>
+    </div><!-- Offers View -->
+    <div id="offers-view" class="hidden">
+     <h3 class="text-2xl font-bold text-slate-800 mb-6">🎁 Today's Best Offers</h3>
+     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="offers-grid"></div>
+    </div>
+   </main><!-- Footer -->
+   <footer class="bg-slate-900 text-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-12">
+     <div class="grid md:grid-cols-4 gap-8">
+      <div>
+       <div class="flex items-center gap-2 mb-4">
+        <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-yellow-400 rounded-xl flex items-center justify-center font-bold text-xl">
+         M
+        </div>
+        <!-- 🔥 STEP 1 — ADDED ID TO FOOTER STORE NAME -->
+        <span id="footer-store-name" class="text-xl font-bold">MegaMart</span>
+       </div>
+       <p class="text-slate-400 text-sm">Your one-stop warehouse for everything. Quality products at unbeatable prices.</p>
+      </div>
+      <div>
+       <h4 class="font-bold mb-4">Quick Links</h4>
+       <ul class="space-y-2 text-slate-400 text-sm">
+        <li><a href="#" onclick="showHome(); return false;" class="hover:text-orange-400 transition">Home</a></li>
+        <li><a href="#" onclick="showOffers(); return false;" class="hover:text-orange-400 transition">Today's Deals</a></li>
+        <li><a href="#" onclick="showAccount(); return false;" class="hover:text-orange-400 transition">My Account</a></li>
+        <li><a href="#" onclick="showCart(); return false;" class="hover:text-orange-400 transition">Cart</a></li>
+       </ul>
+      </div>
+      <div>
+       <h4 class="font-bold mb-4">Categories</h4>
+       <ul class="space-y-2 text-slate-400 text-sm" id="footer-categories">
+        <!-- Will be populated dynamically -->
+       </ul>
+      </div>
+      <div>
+       <h4 class="font-bold mb-4">Contact Us</h4>
+       <!-- FIXED: Added ID to contact UL -->
+       <ul id="footer-contact" class="space-y-2 text-slate-400 text-sm">
+        <li>📧 support@megamart.com</li>
+        <li>📞 1800-123-4567</li>
+        <li>🕐 24/7 Customer Support</li>
+       </ul>
+      </div>
+     </div>
+     <hr class="my-8 border-slate-700">
+     <p class="text-center text-slate-500 text-sm">© 2024 MegaMart Warehouse. All rights reserved.</p>
+    </div>
+   </footer><!-- Toast Notification -->
+   <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+    <span id="toast-icon">✅</span> <span id="toast-message">Item added to cart</span>
+   </div><!-- Image Search Modal -->
+   <div id="image-search-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-8 max-w-md w-full bounce-in">
+     <h3 class="text-xl font-bold mb-4">📷 Search by Image</h3>
+     <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-orange-500 transition cursor-pointer">
+      <div class="text-5xl mb-4">📸</div>
+      <p class="text-slate-600 mb-2">Drag &amp; drop an image here</p>
+      <p class="text-sm text-slate-400">or click to upload</p>
+     </div>
+     <p class="text-xs text-slate-500 mt-4 text-center">⚠️ Image search feature requires AI services (demo only)</p>
+     <button onclick="closeImageSearch()" class="w-full mt-4 py-2 bg-slate-200 rounded-xl font-medium hover:bg-slate-300 transition">Close</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Socket.io connection
+    const socket = io("http://localhost:5050");
+
+    socket.on("connect", () => {
+      console.log("Connected to realtime server");
+    });
+
+    socket.on("productUpdated", () => {
+      console.log("Product updated from warehouse");
+      loadProducts();
+    });
+
+    // Product Data - Will be loaded from API
+    let products = [];
+
+    // Keep static offers (these are promotional, not from warehouse)
+    const offers = [
+      { title: 'Electronics Bonanza', discount: 'Up to 70% OFF', category: 'electronics', color: 'from-blue-600 to-cyan-600', icon: '📱' },
+      { title: 'Fashion Fiesta', discount: 'Min 50% OFF', category: 'fashion', color: 'from-pink-600 to-rose-600', icon: '👗' },
+      { title: 'Home Appliances', discount: 'Up to ₹15,000 OFF', category: 'home', color: 'from-emerald-600 to-green-600', icon: '🏠' },
+      { title: 'Book Fair', discount: 'Buy 2 Get 1 Free', category: 'books', color: 'from-purple-600 to-violet-600', icon: '📚' },
+      { title: 'Wellness Week', discount: 'Extra 30% OFF', category: 'wellness', color: 'from-lime-600 to-green-600', icon: '💊' },
+      { title: 'Footwear Fest', discount: 'Up to 60% OFF', category: 'footwear', color: 'from-red-600 to-pink-600', icon: '👟' },
+    ];
+
+    // State
+    let cart = [];
+    let wishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
+    let currentView = 'home';
+    let filteredProducts = [];
+
+    const defaultConfig = {
+      store_name: 'MegaMart',
+      tagline: 'Everything You Need',
+      offer_text: '🔥 MEGA SALE: Up to 80% OFF + Free Delivery on orders above ₹499! Use code: MEGA80 🔥',
+      background_color: '#f8fafc',
+      surface_color: '#ffffff',
+      text_color: '#1e293b',
+      primary_color: '#f97316',
+      secondary_color: '#0f172a',
+      contact: {
+        email: 'support@megamart.com',
+        phone: '1800-123-4567'
+      }
+    };
+
+    let config = { ...defaultConfig };
+
+    // ✅ STEP 2 — UPDATED applyConfig() with footer store name
+    function applyConfig() {
+      document.getElementById("store-name").innerText = config.store_name || defaultConfig.store_name;
+      document.getElementById("store-tagline").innerText = config.tagline || defaultConfig.tagline;
+      document.getElementById("offer-banner").innerText = config.offer_text || defaultConfig.offer_text;
+
+      // ✅ NEW: Update footer store name
+      const footerStore = document.getElementById("footer-store-name");
+      if (footerStore) {
+        footerStore.innerText = config.store_name || defaultConfig.store_name;
+      }
+
+      // FIXED: Use getElementById instead of querySelector
+      const contactSection = document.getElementById("footer-contact");
+      if (contactSection) {
+        contactSection.innerHTML = `
+          <li>📧 ${config.contact?.email || defaultConfig.contact.email}</li>
+          <li>📞 ${config.contact?.phone || defaultConfig.contact.phone}</li>
+          <li>🕐 24/7 Customer Support</li>
+        `;
+      }
+
+      // Apply theme colors
+      if (config.background_color) {
+        document.body.style.backgroundColor = config.background_color;
+      }
+      
+      document.querySelectorAll('.bg-white').forEach(el => {
+        if (config.surface_color) {
+          el.style.backgroundColor = config.surface_color;
+        }
+      });
+      
+      // Apply text color
+      if (config.text_color) {
+        document.querySelectorAll('.text-slate-800, .text-slate-700').forEach(el => {
+          el.style.color = config.text_color;
+        });
+      }
+      
+      // Apply primary color to buttons
+      if (config.primary_color) {
+        document.querySelectorAll('.bg-orange-500').forEach(el => {
+          el.style.backgroundColor = config.primary_color;
+        });
+        document.querySelectorAll('.hover\\:bg-orange-600').forEach(el => {
+          el.addEventListener('mouseenter', () => {
+            el.style.backgroundColor = adjustBrightness(config.primary_color, -20);
+          });
+          el.addEventListener('mouseleave', () => {
+            el.style.backgroundColor = config.primary_color;
+          });
+        });
+      }
+    }
+
+    // Helper function to adjust color brightness
+    function adjustBrightness(hex, percent) {
+      // Simplified version - in production you'd want proper color manipulation
+      return hex;
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await fetch("http://localhost:5050/api/settings/websiteConfig");
+        const loadedConfig = await res.json();
+        config = { ...defaultConfig, ...loadedConfig };
+        applyConfig();
+      } catch (error) {
+        console.error('Error loading config:', error);
+        // Use default config if API fails
+        config = { ...defaultConfig };
+        applyConfig();
+      }
+    }
+
+    // Step 1: Function to get categories from products
+    function getCategoriesFromProducts() {
+      const categoryMap = {};
+
+      products.forEach(p => {
+        if (p.category && !categoryMap[p.category]) {
+          categoryMap[p.category] = {
+            id: p.category,
+            name: p.category.charAt(0).toUpperCase() + p.category.slice(1),
+            icon: getEmojiForCategory(p.category),
+            color: getColorForCategory(p.category)
+          };
+        }
+      });
+
+      return Object.values(categoryMap);
+    }
+
+    // Step 2: Function to get brands from products
+    function getBrandsFromProducts() {
+      const brandSet = new Set();
+
+      products.forEach(p => {
+        if (p.brand) brandSet.add(p.brand);
+      });
+
+      return [...brandSet].map(b => ({
+        name: b,
+        icon: "🏷️",
+        color: "from-slate-700 to-slate-900"
+      }));
+    }
+
+    // Function to render dynamic category buttons in nav
+    function renderCategoryButtons() {
+      const container = document.getElementById("category-nav");
+      
+      const uniqueCategories = [...new Set(products.map(p => p.category).filter(Boolean))];
+      
+      let html = `
+        <button onclick="filterCategory('all')" 
+          class="category-btn px-4 py-1.5 text-sm rounded-full bg-slate-800 hover:bg-orange-500 transition whitespace-nowrap">
+          All
+        </button>
+      `;
+
+      uniqueCategories.forEach(cat => {
+        const displayName = cat.charAt(0).toUpperCase() + cat.slice(1);
+        html += `
+          <button onclick="filterCategory('${cat}')" 
+            class="category-btn px-4 py-1.5 text-sm rounded-full bg-slate-800 hover:bg-orange-500 transition whitespace-nowrap">
+            ${displayName}
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      // Update search category dropdown
+      const searchCategory = document.getElementById('search-category');
+      let categoryOptions = '<option value="all">All</option>';
+      uniqueCategories.forEach(cat => {
+        const displayName = cat.charAt(0).toUpperCase() + cat.slice(1);
+        categoryOptions += `<option value="${cat}">${displayName}</option>`;
+      });
+      searchCategory.innerHTML = categoryOptions;
+
+      // Update footer categories
+      const footerCategories = document.getElementById('footer-categories');
+      let footerHtml = '';
+      uniqueCategories.slice(0, 4).forEach(cat => {
+        const displayName = cat.charAt(0).toUpperCase() + cat.slice(1);
+        footerHtml += `<li><a href="#" onclick="filterCategory('${cat}'); return false;" class="hover:text-orange-400 transition">${displayName}</a></li>`;
+      });
+      footerCategories.innerHTML = footerHtml;
+    }
+
+    // Helper function to get emoji based on category
+    function getEmojiForCategory(category) {
+      const emojiMap = {
+        'electronics': '📱',
+        'fashion': '👔',
+        'watches': '⌚',
+        'home': '🏠',
+        'books': '📚',
+        'wellness': '💊',
+        'footwear': '👟',
+        'daily': '🛒',
+        'accessories': '💎',
+        'rice': '🍚',
+        'oil': '🫒',
+        'dairy': '🥛',
+        'snacks': '🍿',
+        'beverages': '🥤',
+        'spices': '🧂',
+        'vegetables': '🥕',
+        'fruits': '🍎',
+        'general': '📦'
+      };
+      return emojiMap[category] || '📦';
+    }
+
+    // Helper function to get color based on category
+    function getColorForCategory(category) {
+      const colorMap = {
+        'electronics': 'from-blue-500 to-cyan-500',
+        'fashion': 'from-pink-500 to-rose-500',
+        'watches': 'from-amber-500 to-orange-500',
+        'home': 'from-emerald-500 to-green-500',
+        'books': 'from-purple-500 to-violet-500',
+        'wellness': 'from-lime-500 to-green-500',
+        'footwear': 'from-red-500 to-pink-500',
+        'daily': 'from-orange-500 to-amber-500',
+        'accessories': 'from-cyan-500 to-blue-500',
+        'rice': 'from-amber-400 to-amber-600',
+        'oil': 'from-yellow-500 to-amber-600',
+        'dairy': 'from-blue-200 to-blue-400',
+        'snacks': 'from-orange-400 to-red-400',
+        'beverages': 'from-teal-400 to-cyan-400',
+        'spices': 'from-red-500 to-orange-500',
+        'vegetables': 'from-green-500 to-emerald-500',
+        'fruits': 'from-red-400 to-pink-400',
+        'general': 'from-gray-500 to-gray-700'
+      };
+      return colorMap[category] || 'from-orange-500 to-red-600';
+    }
+
+    // API Loader
+    async function loadProducts() {
+      try {
+        const res = await fetch("http://localhost:5050/api/products/public?source=megaGrid");
+        const data = await res.json();
+
+        // Transform warehouse data to UI format - UPDATED with unit and minStock
+        products = data.map(p => ({
+          id: String(p.id),
+          name: p.name,
+          brand: p.brand || 'Generic',
+          category: p.category || 'general',
+          price: p.price || 0,
+          originalPrice: p.originalPrice || (p.price ? p.price * 1.2 : 100),
+          rating: p.rating || 4.5,
+          reviews: p.reviews || Math.floor(Math.random() * 1000) + 100,
+          stock: p.stock ?? 0,
+          unit: p.unit || 'pcs',
+          minStock: p.minStock || 5,
+          image: p.image || getEmojiForCategory(p.category),
+          color: p.color || getColorForCategory(p.category),
+          flash: p.flash || Math.random() > 0.7,
+          emoji: getEmojiForCategory(p.category)
+        }));
+
+        filteredProducts = [...products];
+        
+        // Render category buttons
+        renderCategoryButtons();
+        
+        // Initialize the app
+        initializeApp();
+        
+      } catch (error) {
+        console.error('Error loading products:', error);
+        document.getElementById('flash-deals').innerHTML = '<div class="col-span-full text-center text-red-500 py-8">Failed to load products. Please check if the server is running.</div>';
+      }
+    }
+
+    // Initialize SDKs
+    async function initializeApp() {
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...config, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              { get: () => cfg.background_color || defaultConfig.background_color, set: (v) => window.elementSdk.setConfig({ background_color: v }) },
+              { get: () => cfg.surface_color || defaultConfig.surface_color, set: (v) => window.elementSdk.setConfig({ surface_color: v }) },
+              { get: () => cfg.text_color || defaultConfig.text_color, set: (v) => window.elementSdk.setConfig({ text_color: v }) },
+              { get: () => cfg.primary_color || defaultConfig.primary_color, set: (v) => window.elementSdk.setConfig({ primary_color: v }) },
+              { get: () => cfg.secondary_color || defaultConfig.secondary_color, set: (v) => window.elementSdk.setConfig({ secondary_color: v }) },
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['store_name', cfg.store_name || defaultConfig.store_name],
+            ['tagline', cfg.tagline || defaultConfig.tagline],
+            ['offer_text', cfg.offer_text || defaultConfig.offer_text]
+          ])
+        });
+      }
+
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init({
+          onDataChanged: (data) => {
+            cart = data.map(item => {
+              const product = products.find(p => p.id === item.product_id);
+              return product ? { ...product, quantity: item.quantity, cartId: item.__backendId } : null;
+            }).filter(Boolean);
+            updateCartCount();
+            if (currentView === 'cart') renderCart();
+            if (currentView === 'checkout') renderCheckoutSummary();
+          }
+        });
+        if (!result.isOk) console.error('Failed to initialize data SDK');
+      }
+
+      // Load config after SDK initialization
+      await loadConfig();
+      
+      renderHome();
+      startCountdown();
+    }
+
+    // View Management
+    function hideAllViews() {
+      ['home-view', 'search-view', 'cart-view', 'checkout-view', 'account-view', 'wishlist-view', 'product-view', 'offers-view'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    }
+
+    function showHome() {
+      hideAllViews();
+      document.getElementById('home-view').classList.remove('hidden');
+      currentView = 'home';
+    }
+
+    function showCart() {
+      hideAllViews();
+      document.getElementById('cart-view').classList.remove('hidden');
+      currentView = 'cart';
+      renderCart();
+    }
+
+    function showCheckout() {
+      if (cart.length === 0) {
+        showToast('Your cart is empty!', '⚠️');
+        return;
+      }
+      hideAllViews();
+      document.getElementById('checkout-view').classList.remove('hidden');
+      currentView = 'checkout';
+      renderCheckoutSummary();
+    }
+
+    function showAccount() {
+      hideAllViews();
+      document.getElementById('account-view').classList.remove('hidden');
+      currentView = 'account';
+    }
+
+    function showWishlist() {
+      hideAllViews();
+      document.getElementById('wishlist-view').classList.remove('hidden');
+      currentView = 'wishlist';
+      renderWishlist();
+    }
+
+    function showOffers() {
+      hideAllViews();
+      document.getElementById('offers-view').classList.remove('hidden');
+      currentView = 'offers';
+      renderOffers();
+    }
+
+    function showProduct(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      
+      hideAllViews();
+      document.getElementById('product-view').classList.remove('hidden');
+      currentView = 'product';
+      
+      const discount = Math.round((1 - product.price / product.originalPrice) * 100);
+      const inWishlist = wishlist.includes(productId);
+      
+      document.getElementById('product-detail').innerHTML = `
+        <div class="bg-gradient-to-br ${product.color} rounded-3xl p-8 flex items-center justify-center min-h-[400px]">
+          <span class="text-9xl">${product.image}</span>
+        </div>
+        <div class="space-y-6">
+          <div>
+            <p class="text-sm text-orange-600 font-medium mb-1">${product.brand}</p>
+            <h2 class="text-3xl font-bold text-slate-800">${product.name}</h2>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="bg-green-600 text-white px-2 py-0.5 rounded text-sm font-medium">${product.rating} ★</span>
+              <span class="text-slate-500 text-sm">${product.reviews.toLocaleString()} reviews</span>
+            </div>
+            <p class="text-sm mt-2 ${
+              product.stock <= 0
+                ? 'text-red-600'
+                : product.stock <= product.minStock
+                ? 'text-orange-600 font-semibold'
+                : 'text-green-600'
+            }">
+              ${
+                product.stock <= 0
+                  ? 'Out of Stock'
+                  : product.stock <= product.minStock
+                  ? `⚠️ Low Stock! Only ${product.stock} ${product.unit} left`
+                  : `In Stock (${product.stock} ${product.unit})`
+              }
+            </p>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="text-4xl font-bold text-slate-800">₹${product.price.toLocaleString()}</span>
+            <span class="text-xl text-slate-400 line-through">₹${product.originalPrice.toLocaleString()}</span>
+            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-bold">${discount}% OFF</span>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 text-green-600"><span>✓</span> Free Delivery</div>
+            <div class="flex items-center gap-2 text-green-600"><span>✓</span> 7 Day Replacement</div>
+            <div class="flex items-center gap-2 text-green-600"><span>✓</span> 1 Year Warranty</div>
+          </div>
+          
+          <!-- UPDATED: Quantity input with unit and stock validation -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <input 
+                id="order-qty-${product.id}"
+                type="number"
+                min="1"
+                max="${product.stock}"
+                value="1"
+                placeholder="Enter quantity (${product.unit})"
+                class="border px-4 py-3 rounded-xl w-48"
+              >
+              <span class="text-sm text-slate-500">${product.unit}</span>
+            </div>
+          </div>
+
+          <div class="flex gap-4">
+            <button onclick="addToCartWithQty('${product.id}')" ${product.stock === 0 ? 'disabled' : ''} class="flex-1 py-4 ${product.stock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl font-bold text-lg transition transform hover:scale-[1.02]">Add to Cart</button>
+            <button onclick="toggleWishlist('${product.id}')" class="px-6 py-4 ${inWishlist ? 'bg-red-500 text-white' : 'bg-slate-200 text-slate-700'} rounded-xl font-bold transition hover:scale-105">
+              ${inWishlist ? '❤️' : '🤍'}
+            </button>
+          </div>
+          <button onclick="buyNowWithQty('${product.id}')" ${product.stock === 0 ? 'disabled' : ''} class="w-full py-4 ${product.stock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600'} text-white rounded-xl font-bold text-lg transition transform hover:scale-[1.02]">Buy Now</button>
+        </div>
+      `;
+    }
+
+    // UPDATED: Stock-aware product card
+    function createProductCard(product, isFlash = false) {
+      const discount = Math.round((1 - product.price / product.originalPrice) * 100);
+      const inWishlist = wishlist.includes(String(product.id));
+      
+      return `
+        <div class="product-card bg-white rounded-2xl overflow-hidden shadow-lg cursor-pointer transition-all duration-300" onclick="showProduct('${product.id}')">
+          <div class="relative">
+            <div class="bg-gradient-to-br ${product.color} p-6 flex items-center justify-center h-36">
+              <span class="text-5xl">${product.image}</span>
+            </div>
+            <span class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold">${discount}% OFF</span>
+            <button onclick="event.stopPropagation(); toggleWishlist('${product.id}')" class="absolute top-2 right-2 w-8 h-8 ${inWishlist ? 'bg-red-500 text-white' : 'bg-white/80 text-slate-600'} rounded-full flex items-center justify-center hover:scale-110 transition">
+              ${inWishlist ? '❤️' : '🤍'}
+            </button>
+          </div>
+          <div class="p-4">
+            <p class="text-xs text-orange-600 font-medium">${product.brand}</p>
+            <h4 class="font-semibold text-slate-800 truncate">${product.name}</h4>
+            <div class="flex items-center gap-1 mt-1">
+              <span class="bg-green-600 text-white text-xs px-1.5 py-0.5 rounded font-medium">${product.rating} ★</span>
+              <span class="text-xs text-slate-400">(${product.reviews.toLocaleString()})</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span class="font-bold text-lg">₹${product.price.toLocaleString()}</span>
+              <span class="text-sm text-slate-400 line-through">₹${product.originalPrice.toLocaleString()}</span>
+            </div>
+            <!-- UPDATED: Low stock alert with minStock -->
+            <p class="text-xs ${
+              product.stock <= 0
+                ? "text-red-600"
+                : product.stock <= product.minStock
+                ? "text-orange-600 font-semibold"
+                : "text-green-600"
+            }">
+              ${
+                product.stock <= 0
+                  ? "Out of Stock"
+                  : product.stock <= product.minStock
+                  ? "⚠️ Low Stock"
+                  : `In Stock (${product.stock} ${product.unit})`
+              }
+            </p>
+            <button onclick="event.stopPropagation(); addToCart('${product.id}')" ${product.stock === 0 ? 'disabled' : ''} class="w-full mt-3 py-2 ${product.stock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-lg font-medium text-sm transition">Add to Cart</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      // Flash Deals
+      const flashDeals = products.filter(p => p.flash).slice(0, 6);
+      document.getElementById('flash-deals').innerHTML = flashDeals.map(p => createProductCard(p, true)).join('');
+      
+      // Dynamic Categories Grid
+      const dynamicCategories = getCategoriesFromProducts();
+      document.getElementById('categories-grid').innerHTML = dynamicCategories.map(c => `
+        <div onclick="filterCategory('${c.id}')" class="category-card cursor-pointer bg-gradient-to-br ${c.color} rounded-2xl p-4 text-center text-white transition-all duration-300 hover:shadow-xl">
+          <div class="text-3xl mb-2">${c.icon}</div>
+          <p class="text-xs font-medium">${c.name}</p>
+        </div>
+      `).join('');
+      
+      // Dynamic Brands Grid
+      const dynamicBrands = getBrandsFromProducts();
+      document.getElementById('brands-grid').innerHTML = dynamicBrands.slice(0, 12).map(b => `
+        <div onclick="searchBrand('${b.name}')" class="cursor-pointer bg-gradient-to-br ${b.color} rounded-2xl p-6 text-center text-white hover:scale-105 transition">
+          <div class="text-3xl mb-2">${b.icon}</div>
+          <p class="font-bold">${b.name}</p>
+        </div>
+      `).join('');
+
+      // Category Sections
+      const dynamicCategoryList = dynamicCategories;
+      let sectionsHTML = '';
+      
+      dynamicCategoryList.slice(0, 8).forEach(category => {
+        const categoryProducts = products.filter(p => p.category === category.id).slice(0, 5);
+        if (categoryProducts.length === 0) return;
+        
+        sectionsHTML += `
+          <section class="mb-12">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-3">
+                <h3 class="text-3xl font-bold text-slate-800 flex items-center gap-2">
+                  <span class="text-4xl">${category.icon}</span> ${category.name}
+                </h3>
+                <span class="bg-gradient-to-r ${category.color} text-white px-4 py-2 rounded-full text-sm font-bold">${categoryProducts.length} Items</span>
+              </div>
+              <button onclick="filterCategory('${category.id}')" class="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition">
+                View All →
+              </button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              ${categoryProducts.map(p => createProductCard(p)).join('')}
+            </div>
+          </section>
+        `;
+      });
+      
+      document.getElementById('category-sections').innerHTML = sectionsHTML;
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items');
+      const checkoutBtn = document.getElementById('checkout-btn');
+      
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-12 text-center shadow-lg">
+            <div class="text-6xl mb-4">🛒</div>
+            <h4 class="text-xl font-bold text-slate-800 mb-2">Your cart is empty</h4>
+            <p class="text-slate-500 mb-6">Add items to start shopping</p>
+            <button onclick="showHome()" class="px-8 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition">Start Shopping</button>
+          </div>
+        `;
+        checkoutBtn.disabled = true;
+        updateCartTotals(0, 0, 0);
+        return;
+      }
+      
+      checkoutBtn.disabled = false;
+      
+      container.innerHTML = cart.map(item => `
+        <div class="bg-white rounded-2xl p-4 shadow-lg flex gap-4 slide-in">
+          <div class="bg-gradient-to-br ${item.color} rounded-xl w-24 h-24 flex items-center justify-center flex-shrink-0">
+            <span class="text-4xl">${item.image}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs text-orange-600 font-medium">${item.brand}</p>
+            <h4 class="font-bold text-slate-800 truncate">${item.name}</h4>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="font-bold">₹${item.price.toLocaleString()}</span>
+              <span class="text-sm text-slate-400 line-through">₹${item.originalPrice.toLocaleString()}</span>
+            </div>
+            <div class="flex items-center gap-3 mt-2">
+              <button onclick="updateQuantity('${item.id}', -1)" class="w-8 h-8 bg-slate-200 rounded-full font-bold hover:bg-slate-300 transition">-</button>
+              <span class="font-medium">${item.quantity}</span>
+              <button onclick="updateQuantity('${item.id}', 1)" class="w-8 h-8 bg-slate-200 rounded-full font-bold hover:bg-slate-300 transition">+</button>
+            </div>
+          </div>
+          <button onclick="removeFromCart('${item.id}')" class="text-red-500 hover:text-red-700 transition p-2" title="Remove">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+      `).join('');
+      
+      const subtotal = cart.reduce((sum, item) => sum + item.originalPrice * item.quantity, 0);
+      const discount = cart.reduce((sum, item) => sum + (item.originalPrice - item.price) * item.quantity, 0);
+      const delivery = subtotal > 499 ? 0 : 49;
+      
+      updateCartTotals(subtotal, discount, delivery);
+    }
+
+    function updateCartTotals(subtotal, discount, delivery) {
+      document.getElementById('cart-subtotal').textContent = `₹${subtotal.toLocaleString()}`;
+      document.getElementById('cart-discount').textContent = `-₹${discount.toLocaleString()}`;
+      document.getElementById('cart-delivery').textContent = delivery === 0 ? 'FREE' : `₹${delivery}`;
+      document.getElementById('cart-total').textContent = `₹${(subtotal - discount + delivery).toLocaleString()}`;
+    }
+
+    function renderCheckoutSummary() {
+      const container = document.getElementById('checkout-items');
+      container.innerHTML = cart.map(item => `
+        <div class="flex gap-3 items-center">
+          <div class="bg-gradient-to-br ${item.color} rounded-lg w-12 h-12 flex items-center justify-center flex-shrink-0">
+            <span class="text-2xl">${item.image}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-sm truncate">${item.name}</p>
+            <p class="text-xs text-slate-500">Qty: ${item.quantity}</p>
+          </div>
+          <p class="font-bold">₹${(item.price * item.quantity).toLocaleString()}</p>
+        </div>
+      `).join('');
+      
+      const subtotal = cart.reduce((sum, item) => sum + item.originalPrice * item.quantity, 0);
+      const discount = cart.reduce((sum, item) => sum + (item.originalPrice - item.price) * item.quantity, 0);
+      const delivery = subtotal > 499 ? 0 : 49;
+      
+      document.getElementById('checkout-subtotal').textContent = `₹${subtotal.toLocaleString()}`;
+      document.getElementById('checkout-discount').textContent = `-₹${discount.toLocaleString()}`;
+      document.getElementById('checkout-delivery').textContent = delivery === 0 ? 'FREE' : `₹${delivery}`;
+      document.getElementById('checkout-total').textContent = `₹${(subtotal - discount + delivery).toLocaleString()}`;
+    }
+
+    function renderWishlist() {
+      const container = document.getElementById('wishlist-items');
+      const emptyState = document.getElementById('wishlist-empty');
+      
+      if (wishlist.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      const wishlistProducts = products.filter(p => wishlist.includes(String(p.id)));
+      container.innerHTML = wishlistProducts.map(p => createProductCard(p)).join('');
+    }
+
+    function renderOffers() {
+      document.getElementById('offers-grid').innerHTML = offers.map(offer => `
+        <div onclick="filterCategory('${offer.category}')" class="cursor-pointer bg-gradient-to-br ${offer.color} rounded-2xl p-8 text-white hover:scale-[1.02] transition-all duration-300 shadow-xl">
+          <div class="text-5xl mb-4">${offer.icon}</div>
+          <h4 class="text-2xl font-bold mb-2">${offer.title}</h4>
+          <p class="text-3xl font-extrabold">${offer.discount}</p>
+          <p class="text-white/80 mt-2">Shop Now →</p>
+        </div>
+      `).join('');
+    }
+
+    // Search & Filter
+    function handleSearch(event) {
+      if (event.key === 'Enter') performSearch();
+    }
+
+    function performSearch() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      const category = document.getElementById('search-category').value;
+      
+      filteredProducts = products.filter(p => {
+        const matchesQuery = p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query);
+        const matchesCategory = category === 'all' || p.category === category;
+        return matchesQuery && matchesCategory;
+      });
+      
+      hideAllViews();
+      document.getElementById('search-view').classList.remove('hidden');
+      document.getElementById('search-title').textContent = `Results for "${query}" (${filteredProducts.length} items)`;
+      document.getElementById('search-results').innerHTML = filteredProducts.map(p => createProductCard(p)).join('');
+      currentView = 'search';
+    }
+
+    function filterCategory(category) {
+      if (category === 'all') {
+        filteredProducts = [...products];
+      } else {
+        filteredProducts = products.filter(p => p.category === category);
+      }
+      
+      hideAllViews();
+      document.getElementById('search-view').classList.remove('hidden');
+      const categoryName = category === 'all' ? 'All Products' : category.charAt(0).toUpperCase() + category.slice(1);
+      document.getElementById('search-title').textContent = `${categoryName} (${filteredProducts.length} items)`;
+      document.getElementById('search-results').innerHTML = filteredProducts.map(p => createProductCard(p)).join('');
+      currentView = 'search';
+    }
+
+    function searchBrand(brand) {
+      filteredProducts = products.filter(p => p.brand === brand);
+      hideAllViews();
+      document.getElementById('search-view').classList.remove('hidden');
+      document.getElementById('search-title').textContent = `${brand} Products (${filteredProducts.length} items)`;
+      document.getElementById('search-results').innerHTML = filteredProducts.map(p => createProductCard(p)).join('');
+      currentView = 'search';
+    }
+
+    function sortProducts() {
+      const sortBy = document.getElementById('sort-select').value;
+      
+      switch(sortBy) {
+        case 'price-low': filteredProducts.sort((a, b) => a.price - b.price); break;
+        case 'price-high': filteredProducts.sort((a, b) => b.price - a.price); break;
+        case 'rating': filteredProducts.sort((a, b) => b.rating - a.rating); break;
+        case 'discount': filteredProducts.sort((a, b) => (b.originalPrice - b.price) / b.originalPrice - (a.originalPrice - a.price) / a.originalPrice); break;
+      }
+      
+      document.getElementById('search-results').innerHTML = filteredProducts.map(p => createProductCard(p)).join('');
+    }
+
+    function performImageSearch() {
+      document.getElementById('image-search-modal').classList.remove('hidden');
+    }
+
+    function closeImageSearch() {
+      document.getElementById('image-search-modal').classList.add('hidden');
+    }
+
+    // UPDATED: Add to cart with quantity validation
+    function addToCartWithQty(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product || product.stock <= 0) {
+        showToast('Product out of stock!', '❌');
+        return;
+      }
+
+      const qty = Number(document.getElementById(`order-qty-${productId}`).value);
+
+      if (!qty || qty <= 0) {
+        showToast("Enter valid quantity", "⚠️");
+        return;
+      }
+
+      // Warehouse stock check
+      if (qty > product.stock) {
+        showToast(
+          `Requested quantity exceeds warehouse stock (Only ${product.stock} ${product.unit} available)`,
+          "❌"
+        );
+        return;
+      }
+
+      const existingItem = cart.find(i => i.id === productId);
+
+      if (existingItem) {
+        // Check if adding more would exceed stock
+        if (existingItem.quantity + qty > product.stock) {
+          showToast(`Cannot add more than ${product.stock} ${product.unit} total`, "❌");
+          return;
+        }
+        existingItem.quantity += qty;
+      } else {
+        cart.push({
+          ...product,
+          quantity: qty
+        });
+      }
+
+      updateCartCount();
+      showToast(`Added ${qty} ${product.unit} to cart`, "🛒");
+    }
+
+    // Add to cart with default quantity 1 (for quick add buttons)
+    async function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product || product.stock <= 0) {
+        showToast('Product out of stock!', '❌');
+        return;
+      }
+
+      // Default quantity is 1 for quick add
+      const qty = 1;
+
+      const existingItem = cart.find(i => i.id === productId);
+
+      if (existingItem) {
+        // Check if adding more would exceed stock
+        if (existingItem.quantity + qty > product.stock) {
+          showToast(`Cannot add more than ${product.stock} ${product.unit} total`, "❌");
+          return;
+        }
+        existingItem.quantity += qty;
+      } else {
+        cart.push({
+          ...product,
+          quantity: qty
+        });
+      }
+
+      updateCartCount();
+      showToast(`Added ${qty} ${product.unit} to cart`, "🛒");
+    }
+
+    // Buy now with quantity
+    function buyNowWithQty(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product || product.stock <= 0) {
+        showToast('Product out of stock!', '❌');
+        return;
+      }
+
+      const qty = Number(document.getElementById(`order-qty-${productId}`).value);
+
+      if (!qty || qty <= 0) {
+        showToast("Enter valid quantity", "⚠️");
+        return;
+      }
+
+      // Warehouse stock check
+      if (qty > product.stock) {
+        showToast(
+          `Requested quantity exceeds warehouse stock (Only ${product.stock} ${product.unit} available)`,
+          "❌"
+        );
+        return;
+      }
+
+      // Add to cart with the quantity
+      const existingItem = cart.find(i => i.id === productId);
+
+      if (existingItem) {
+        if (existingItem.quantity + qty > product.stock) {
+          showToast(`Cannot add more than ${product.stock} ${product.unit} total`, "❌");
+          return;
+        }
+        existingItem.quantity += qty;
+      } else {
+        cart.push({
+          ...product,
+          quantity: qty
+        });
+      }
+
+      updateCartCount();
+      showCheckout();
+    }
+
+    async function updateQuantity(productId, delta) {
+      const item = cart.find(i => i.id === productId);
+      if (!item) return;
+      
+      const product = products.find(p => p.id === productId);
+      const newQuantity = item.quantity + delta;
+      
+      if (newQuantity <= 0) {
+        await removeFromCart(productId);
+        return;
+      }
+
+      // Check if new quantity exceeds stock
+      if (newQuantity > product.stock) {
+        showToast(`Cannot exceed available stock (${product.stock} ${product.unit})`, "❌");
+        return;
+      }
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.update({ __backendId: item.cartId, product_id: productId, quantity: newQuantity, added_at: new Date().toISOString() });
+        if (!result.isOk) showToast('Failed to update quantity', '❌');
+      } else {
+        item.quantity = newQuantity;
+        renderCart();
+      }
+    }
+
+    async function removeFromCart(productId) {
+      const item = cart.find(i => i.id === productId);
+      if (!item) return;
+      
+      if (window.dataSdk && item.cartId) {
+        const result = await window.dataSdk.delete({ __backendId: item.cartId, product_id: productId, quantity: item.quantity, added_at: new Date().toISOString() });
+        if (!result.isOk) showToast('Failed to remove item', '❌');
+      } else {
+        cart = cart.filter(i => i.id !== productId);
+        updateCartCount();
+        renderCart();
+      }
+      
+      showToast('Removed from cart', '🗑️');
+    }
+
+    function updateCartCount() {
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    // Wishlist Functions
+    function toggleWishlist(productId) {
+      productId = String(productId);
+
+      const index = wishlist.indexOf(productId);
+
+      if (index > -1) {
+        wishlist.splice(index, 1);
+        showToast('Removed from wishlist', '💔');
+      } else {
+        wishlist.push(productId);
+        showToast('Added to wishlist!', '❤️');
+      }
+
+      // ⭐ save wishlist
+      localStorage.setItem("wishlist", JSON.stringify(wishlist));
+
+      if (currentView === 'home') renderHome();
+      if (currentView === 'search')
+        document.getElementById('search-results').innerHTML =
+          filteredProducts.map(p => createProductCard(p)).join('');
+
+      if (currentView === 'wishlist') renderWishlist();
+
+      if (currentView === 'product') {
+        const productId =
+          document
+            .getElementById('product-detail')
+            .querySelector('button[onclick*="addToCart"]')
+            ?.getAttribute('onclick')
+            ?.match(/'([^']+)'/)?.[1];
+
+        if (productId) showProduct(productId);
+      }
+    }
+
+    function placeOrder() {
+      showToast('Order placed successfully! (Demo)', '🎉');
+      setTimeout(() => {
+        showHome();
+      }, 2000);
+    }
+
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = message;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    function startCountdown() {
+      let hours = 2, minutes = 34, seconds = 56;
+      
+      setInterval(() => {
+        seconds--;
+        if (seconds < 0) { seconds = 59; minutes--; }
+        if (minutes < 0) { minutes = 59; hours--; }
+        if (hours < 0) { hours = 23; minutes = 59; seconds = 59; }
+        
+        document.getElementById('countdown').textContent = 
+          `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      }, 1000);
+    }
+
+
+    // Load products and config when page loads
+    window.onload = function () {
+      loadProducts();
+      loadConfig();
+    };
+  </script>
+ </body>
+</html>
